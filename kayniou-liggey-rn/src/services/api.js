@@ -1,5 +1,6 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import tokenStorage from './tokenStorage';
 
 // URL de base de l'API - ngrok pour tester avec Expo Go
 // const API_URL = 'https://pamela-unrestful-thermodynamically.ngrok-free.dev/api';
@@ -17,7 +18,7 @@ const api = axios.create({
 api.interceptors.request.use(
   async (config) => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await tokenStorage.getToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -64,7 +65,7 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const storedRefreshToken = await AsyncStorage.getItem('refreshToken');
+        const storedRefreshToken = await tokenStorage.getRefreshToken();
         if (!storedRefreshToken) throw new Error('Pas de refresh token');
 
         const { data } = await axios.post(`${API_URL}/auth/refresh`, {
@@ -72,8 +73,8 @@ api.interceptors.response.use(
         });
 
         const { token: newToken, refreshToken: newRefreshToken } = data;
-        await AsyncStorage.setItem('token', newToken);
-        await AsyncStorage.setItem('refreshToken', newRefreshToken);
+        await tokenStorage.setToken(newToken);
+        await tokenStorage.setRefreshToken(newRefreshToken);
 
         api.defaults.headers.common.Authorization = `Bearer ${newToken}`;
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
@@ -83,7 +84,8 @@ api.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         // Refresh échoué — déconnecter l'utilisateur
-        await AsyncStorage.multiRemove(['token', 'refreshToken', 'user']);
+        await tokenStorage.clear();
+        await AsyncStorage.removeItem('user');
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
@@ -99,11 +101,11 @@ export const authService = {
   register: async (userData) => {
     const response = await api.post('/auth/register', userData);
     if (response.data.token) {
-      await AsyncStorage.setItem('token', response.data.token);
+      await tokenStorage.setToken(response.data.token);
       await AsyncStorage.setItem('user', JSON.stringify(response.data.user));
     }
     if (response.data.refreshToken) {
-      await AsyncStorage.setItem('refreshToken', response.data.refreshToken);
+      await tokenStorage.setRefreshToken(response.data.refreshToken);
     }
     return response.data;
   },
@@ -111,25 +113,26 @@ export const authService = {
   login: async (credentials) => {
     const response = await api.post('/auth/login', credentials);
     if (response.data.token) {
-      await AsyncStorage.setItem('token', response.data.token);
+      await tokenStorage.setToken(response.data.token);
       await AsyncStorage.setItem('user', JSON.stringify(response.data.user));
     }
     if (response.data.refreshToken) {
-      await AsyncStorage.setItem('refreshToken', response.data.refreshToken);
+      await tokenStorage.setRefreshToken(response.data.refreshToken);
     }
     return response.data;
   },
 
   logout: async () => {
     try {
-      const storedRefreshToken = await AsyncStorage.getItem('refreshToken');
+      const storedRefreshToken = await tokenStorage.getRefreshToken();
       if (storedRefreshToken) {
         await api.post('/auth/logout', { refreshToken: storedRefreshToken });
       }
     } catch (_) {
       // Best-effort — always clear local storage even if server call fails
     }
-    await AsyncStorage.multiRemove(['token', 'refreshToken', 'user']);
+    await tokenStorage.clear();
+    await AsyncStorage.removeItem('user');
   },
 
   getMe: async () => {

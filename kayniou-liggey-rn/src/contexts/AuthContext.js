@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '../services/api';
+import tokenStorage from '../services/tokenStorage';
 import notificationService from '../services/notificationService';
 import * as PushNotifications from '../services/pushNotificationService';
 import locationService from '../services/locationService';
@@ -30,7 +31,7 @@ export const AuthProvider = ({ children }) => {
 
   const loadUser = async () => {
     try {
-      const token = await AsyncStorage.getItem('token');
+      const token = await tokenStorage.getToken();
       const userStr = await AsyncStorage.getItem('user');
 
       if (token && userStr) {

@@ -31,7 +31,13 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+
+# Firebase / app secrets (config embarquée — ne pas versionner)
+google-services.json
+GoogleService-Info.plist
+firebase-service-account.json
 
 # typescript
 *.tsbuildinfo
