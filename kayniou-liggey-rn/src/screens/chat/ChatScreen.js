@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -19,7 +19,7 @@ import { SPACING, RADIUS, SHADOWS } from '../../theme';
 import api from '../../services/api';
 import io from 'socket.io-client';
 
-const SOCKET_URL = 'http://13.49.230.9:5000';
+const SOCKET_URL = 'https://golle.2adt-consulting.com';
 
 // Avatar helpers
 const AVATAR_COLORS = ['#0F7B6C', '#3B82F6', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981'];
@@ -569,3 +569,4 @@ const styles = StyleSheet.create({
 });
 
 export default ChatScreen;
+

@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // URL de base de l'API - ngrok pour tester avec Expo Go
 // const API_URL = 'https://pamela-unrestful-thermodynamically.ngrok-free.dev/api';
-const API_URL = 'http://13.49.230.9:5000/api';
+const API_URL = 'https://golle.2adt-consulting.com/api';
 // Créer une instance Axios
 const api = axios.create({
   baseURL: API_URL,
