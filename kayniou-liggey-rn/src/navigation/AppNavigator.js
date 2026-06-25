@@ -376,11 +376,13 @@ const MainNavigator = () => {
             component={SupportScreen}
             options={{ headerShown: true, title: 'Aide & Support' }}
           />
-          <Stack.Screen
-            name="NotificationTest"
-            component={NotificationTestScreen}
-            options={{ headerShown: true, title: 'Test Notifications' }}
-          />
+          {__DEV__ && (
+            <Stack.Screen
+              name="NotificationTest"
+              component={NotificationTestScreen}
+              options={{ headerShown: true, title: 'Test Notifications' }}
+            />
+          )}
           <Stack.Screen
             name="UserManual"
             component={UserManualScreen}
@@ -480,11 +482,13 @@ const MainNavigator = () => {
             component={SupportScreen}
             options={{ headerShown: true, title: 'Aide & Support' }}
           />
-          <Stack.Screen
-            name="NotificationTest"
-            component={NotificationTestScreen}
-            options={{ headerShown: true, title: 'Test Notifications' }}
-          />
+          {__DEV__ && (
+            <Stack.Screen
+              name="NotificationTest"
+              component={NotificationTestScreen}
+              options={{ headerShown: true, title: 'Test Notifications' }}
+            />
+          )}
           <Stack.Screen
             name="UserManual"
             component={UserManualScreen}
