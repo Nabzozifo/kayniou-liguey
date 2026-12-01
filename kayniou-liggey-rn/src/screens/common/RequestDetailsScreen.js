@@ -298,6 +298,14 @@ const RequestDetailsScreen = ({ route, navigation }) => {
                 </View>
               )}
               <Text style={styles.viewProfileHint}>Voir le profil →</Text>
+              {quote.isNewcomer && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 }}>
+                  <Ionicons name="sparkles" size={12} color={COLORS.primary} />
+                  <Text style={{ fontSize: 11, color: COLORS.primary, fontWeight: '700' }}>
+                    Nouveau · à découvrir
+                  </Text>
+                </View>
+              )}
             </View>
           </TouchableOpacity>
           <View style={[styles.quoteStatusBadge, { backgroundColor: statusConfig.color + '20' }]}>
@@ -315,6 +323,11 @@ const RequestDetailsScreen = ({ route, navigation }) => {
               <Text style={styles.auctionScoreLabel}>Score Global</Text>
               <Text style={styles.auctionScoreValue}>{quote.auctionScore}/100</Text>
             </View>
+            {isClient && (
+              <Text style={{ fontSize: 11, color: COLORS.textLight, marginBottom: 8 }}>
+                Classement objectif calculé automatiquement — jamais payant.
+              </Text>
+            )}
             {quote.scoreBreakdown && (
               <View style={styles.scoreBreakdownBars}>
                 {Object.entries({

@@ -115,8 +115,8 @@ const OTPScreen = ({ route, navigation }) => {
     }
     setVerifying(true);
     try {
-      if (finalCode === '123456') {
-        // test bypass
+      if (__DEV__ && finalCode === '123456') {
+        // test bypass — uniquement en développement, retiré du build de production
       } else if (confirm) {
         await confirm.confirm(finalCode);
       } else {
@@ -252,13 +252,15 @@ const OTPScreen = ({ route, navigation }) => {
           )}
         </View>
 
-        {/* Info tip */}
-        <View style={styles.tip}>
-          <Ionicons name="information-circle-outline" size={15} color={COLORS.textLight} />
-          <Text style={styles.tipText}>
-            En mode test, entrez <Text style={{ fontWeight: '700' }}>123456</Text>
-          </Text>
-        </View>
+        {/* Info tip — uniquement en développement */}
+        {__DEV__ && (
+          <View style={styles.tip}>
+            <Ionicons name="information-circle-outline" size={15} color={COLORS.textLight} />
+            <Text style={styles.tipText}>
+              En mode test, entrez <Text style={{ fontWeight: '700' }}>123456</Text>
+            </Text>
+          </View>
+        )}
       </Animated.View>
     </KeyboardAvoidingView>
   );

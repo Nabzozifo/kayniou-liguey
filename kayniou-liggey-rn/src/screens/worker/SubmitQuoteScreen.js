@@ -259,10 +259,20 @@ const SubmitQuoteScreen = ({ route, navigation }) => {
       }
     } catch (error) {
       console.error('❌ Erreur soumission devis:', error);
-      Alert.alert(
-        'Erreur',
-        error.response?.data?.message || 'Impossible de soumettre le devis'
-      );
+      const data = error.response?.data;
+      if (data?.upgrade) {
+        // Limite de candidatures atteinte → proposer le passage Premium
+        Alert.alert(
+          'Limite atteinte',
+          data.message || 'Limite de candidatures quotidienne atteinte.',
+          [
+            { text: 'Plus tard', style: 'cancel' },
+            { text: 'Passer Premium', onPress: () => navigation.navigate('Pricing') },
+          ]
+        );
+      } else {
+        Alert.alert('Erreur', data?.message || 'Impossible de soumettre le devis');
+      }
     } finally {
       setSubmitting(false);
     }

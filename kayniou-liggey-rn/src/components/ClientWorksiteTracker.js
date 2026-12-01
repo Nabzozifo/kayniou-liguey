@@ -20,13 +20,18 @@ const { width } = Dimensions.get('window');
  */
 const ClientWorksiteTracker = ({ worksite, onStatusUpdated }) => {
   const [workerLocation, setWorkerLocation] = useState(null);
+  const [route, setRoute] = useState(null); // { available, etaMinutes, distanceKm, path }
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Polling pour récupérer la position du worker toutes les 10 secondes
+  // Polling pour récupérer la position du worker (+ itinéraire) toutes les 15 secondes
   useEffect(() => {
     if (worksite.workerStatus === 'en_route' || worksite.workerStatus === 'arrived' || worksite.workerStatus === 'work_started') {
       fetchWorkerLocation();
-      const interval = setInterval(fetchWorkerLocation, 10000); // Refresh every 10s
+      if (worksite.workerStatus === 'en_route') fetchRoute();
+      const interval = setInterval(() => {
+        fetchWorkerLocation();
+        if (worksite.workerStatus === 'en_route') fetchRoute();
+      }, 15000); // Refresh every 15s
       return () => clearInterval(interval);
     }
   }, [worksite.workerStatus, worksite._id]);
@@ -39,6 +44,15 @@ const ClientWorksiteTracker = ({ worksite, onStatusUpdated }) => {
       }
     } catch (error) {
       console.error('Erreur récupération position worker:', error);
+    }
+  };
+
+  const fetchRoute = async () => {
+    try {
+      const response = await api.get(`/worksites/${worksite._id}/route`);
+      if (response.data.success) setRoute(response.data);
+    } catch (error) {
+      console.error('Erreur récupération itinéraire:', error);
     }
   };
 
@@ -153,17 +167,16 @@ const ClientWorksiteTracker = ({ worksite, onStatusUpdated }) => {
           <MapsView
             region={region}
             markers={markers}
+            polyline={route?.available ? route.path : []}
             style={styles.map}
           />
 
-          {/* Info distance (si disponible) */}
-          {worksite.workerDistance && worksite.workerStatus === 'en_route' && (
-            <View style={styles.distanceContainer}>
-              <Ionicons name="navigate" size={16} color={COLORS.textSecondary} />
-              <Text style={styles.distanceText}>
-                {worksite.workerDistance < 1000
-                  ? `${Math.round(worksite.workerDistance)}m`
-                  : `${(worksite.workerDistance / 1000).toFixed(1)}km`}
+          {/* Bandeau ETA (itinéraire réel OSRM) — visible quand le worker est en route */}
+          {worksite.workerStatus === 'en_route' && route?.available && (
+            <View style={styles.etaContainer}>
+              <Ionicons name="time" size={16} color={COLORS.white} />
+              <Text style={styles.etaText}>
+                Arrive dans ~{route.etaMinutes} min · {route.distanceKm} km
               </Text>
             </View>
           )}
@@ -252,6 +265,28 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.text,
+  },
+  etaContainer: {
+    position: 'absolute',
+    top: 16,
+    left: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+  },
+  etaText: {
+    marginLeft: 6,
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.white,
   },
   noLocationContainer: {
     padding: 32,

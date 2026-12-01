@@ -52,6 +52,10 @@ const SmartSearchScreen = ({ navigation }) => {
           setLocation(coords);
         }
       }
+      if (!coords) {
+        // Sans GPS, le backend ne peut pas appliquer le rayon → prévenir l'utilisateur
+        alert('Active ta localisation pour n\'afficher que les travailleurs proches. Sans GPS, les résultats ne sont pas filtrés par distance.');
+      }
       const response = await api.post('/worker-recommendations/semantic-search', {
         description: description.trim(),
         latitude:    coords?.latitude,
@@ -120,6 +124,9 @@ const SmartSearchScreen = ({ navigation }) => {
           <View style={styles.ratingRow}>
             <Ionicons name="star" size={13} color="#F59E0B" />
             <Text style={styles.ratingText}>{worker.rating?.toFixed(1) || 'N/A'}</Text>
+            {typeof worker.distance === 'number' && (
+              <Text style={styles.categoryText}>· {worker.distance} km</Text>
+            )}
             {worker.matchedCategories?.length > 0 && (
               <Text style={styles.categoryText} numberOfLines={1}>
                 · {worker.matchedCategories.join(', ')}
@@ -323,6 +330,14 @@ const SmartSearchScreen = ({ navigation }) => {
             <Text style={styles.resultsHeader}>
               {result.count} professionnel{result.count > 1 ? 's' : ''} trouvé{result.count > 1 ? 's' : ''}
             </Text>
+            {result.locationUsed === false && (
+              <View style={styles.locationWarning}>
+                <Ionicons name="location-outline" size={15} color="#B45309" />
+                <Text style={styles.locationWarningText}>
+                  Localisation désactivée : résultats non filtrés par distance.
+                </Text>
+              </View>
+            )}
             {result.recommendation && (
               <View style={styles.recommendationBanner}>
                 <Ionicons name="bulb" size={16} color={COLORS.primary} />
@@ -494,6 +509,16 @@ const styles = StyleSheet.create({
     borderLeftColor: '#10B981',
   },
   recommendationText: { flex: 1, fontSize: 13, color: '#374151', lineHeight: 19 },
+  locationWarning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FEF3C7',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
+  },
+  locationWarningText: { flex: 1, fontSize: 12, color: '#92400E' },
 
   // ── Worker card ───────────────────────────────────────────────
   workerCard: {

@@ -387,6 +387,29 @@ export const worksiteService = {
     const response = await api.put(`/worksites/${worksiteId}/worker-location`, location);
     return response.data;
   },
+
+  getRoute: async (worksiteId) => {
+    const response = await api.get(`/worksites/${worksiteId}/route`);
+    return response.data;
+  },
+};
+
+// Services de litige / médiation
+export const disputeService = {
+  create: async (disputeData) => {
+    const response = await api.post('/disputes', disputeData);
+    return response.data;
+  },
+
+  getMine: async () => {
+    const response = await api.get('/disputes/mine');
+    return response.data;
+  },
+
+  getById: async (disputeId) => {
+    const response = await api.get(`/disputes/${disputeId}`);
+    return response.data;
+  },
 };
 
 export default api;

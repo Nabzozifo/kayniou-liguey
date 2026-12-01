@@ -1,7 +1,9 @@
 import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, Platform, Text } from 'react-native';
 import { WebView } from 'react-native-webview';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+
+const ROUTE_COLOR = '#1E8E5A';
 
 // Check if Google Maps API key is configured
 const GOOGLE_MAPS_API_KEY = 'YOUR_GOOGLE_MAPS_API_KEY_HERE';
@@ -17,7 +19,7 @@ const USE_GOOGLE_MAPS = GOOGLE_MAPS_API_KEY && GOOGLE_MAPS_API_KEY !== 'YOUR_GOO
  * - onMarkerPress: (marker) => void
  * - style: ViewStyle
  */
-const MapsView = ({ region, markers = [], onMarkerPress, style }) => {
+const MapsView = ({ region, markers = [], polyline = [], onMarkerPress, style }) => {
   const webViewRef = useRef(null);
 
   // Safety check for region
@@ -63,6 +65,9 @@ const MapsView = ({ region, markers = [], onMarkerPress, style }) => {
             onPress={() => onMarkerPress && onMarkerPress(marker)}
           />
         ))}
+        {polyline.length > 1 && (
+          <Polyline coordinates={polyline} strokeColor={ROUTE_COLOR} strokeWidth={4} />
+        )}
       </MapView>
     );
   }
@@ -104,6 +109,14 @@ const MapsView = ({ region, markers = [], onMarkerPress, style }) => {
                 }));
               });
           `).join('\n')}
+
+          // Tracer l'itinéraire (worker → chantier) si fourni
+          ${polyline.length > 1 ? `
+          var routeLine = L.polyline([${polyline.map(p => `[${p.latitude}, ${p.longitude}]`).join(',')}], {
+            color: '${ROUTE_COLOR}', weight: 5, opacity: 0.85
+          }).addTo(map);
+          map.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
+          ` : ''}
 
           // Add current location marker (blue dot)
           var currentLocationMarker = L.circleMarker([${region.latitude}, ${region.longitude}], {

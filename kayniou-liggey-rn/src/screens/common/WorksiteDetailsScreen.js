@@ -9,11 +9,13 @@ import {
   Alert,
   RefreshControl,
   Linking,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants';
 import { useAuth } from '../../contexts/AuthContext';
-import api from '../../services/api';
+import api, { disputeService } from '../../services/api';
 import { formatCurrency } from '../../config/regional';
 import WorkerStatusTracker from '../../components/WorkerStatusTracker';
 import ClientWorksiteTracker from '../../components/ClientWorksiteTracker';
@@ -29,6 +31,52 @@ const WorksiteDetailsScreen = ({ route, navigation }) => {
   const [actionLoading, setActionLoading] = useState(false);
   const [canRate, setCanRate] = useState(false);
   const [hasRated, setHasRated] = useState(false);
+
+  // Litige / médiation
+  const [showDispute, setShowDispute] = useState(false);
+  const [disputeReason, setDisputeReason] = useState(null);
+  const [disputeDesc, setDisputeDesc] = useState('');
+  const [disputeSubmitting, setDisputeSubmitting] = useState(false);
+
+  const DISPUTE_REASONS = [
+    { key: 'work_not_done', label: 'Travail non réalisé' },
+    { key: 'poor_quality', label: 'Qualité insuffisante' },
+    { key: 'incomplete_work', label: 'Travail incomplet' },
+    { key: 'payment_issue', label: 'Problème de paiement' },
+    { key: 'no_show', label: 'Absence / no-show' },
+    { key: 'overcharged', label: 'Surfacturation' },
+    { key: 'damage', label: 'Dégâts causés' },
+    { key: 'behavior', label: 'Comportement' },
+    { key: 'other', label: 'Autre' },
+  ];
+
+  const submitDispute = async () => {
+    if (!disputeReason) {
+      Alert.alert('Motif requis', 'Sélectionnez un motif de litige.');
+      return;
+    }
+    if (!disputeDesc || disputeDesc.trim().length < 10) {
+      Alert.alert('Description requise', 'Décrivez le problème (10 caractères minimum).');
+      return;
+    }
+    setDisputeSubmitting(true);
+    try {
+      await disputeService.create({
+        worksiteId: worksite._id,
+        reason: disputeReason,
+        description: disputeDesc.trim(),
+      });
+      setShowDispute(false);
+      setDisputeReason(null);
+      setDisputeDesc('');
+      Alert.alert('Litige envoyé', 'Notre équipe de médiation le traitera sous 48h.');
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Impossible d\'envoyer le litige. Réessayez.';
+      Alert.alert('Erreur', msg);
+    } finally {
+      setDisputeSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     fetchWorksite();
@@ -673,14 +721,138 @@ const WorksiteDetailsScreen = ({ route, navigation }) => {
             <Text style={styles.ratedText}>Vous avez déjà évalué ce chantier</Text>
           </View>
         )}
+
+        {/* Signaler un problème / ouvrir un litige */}
+        {worksite.status !== 'cancelled' && (
+          <TouchableOpacity
+            style={styles.disputeLink}
+            onPress={() => setShowDispute(true)}
+          >
+            <Ionicons name="alert-circle-outline" size={18} color={COLORS.danger} />
+            <Text style={styles.disputeLinkText}>Signaler un problème</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <View style={{ height: 40 }} />
+
+      {/* Modal Litige */}
+      <Modal visible={showDispute} animationType="slide" transparent onRequestClose={() => setShowDispute(false)}>
+        <View style={styles.disputeOverlay}>
+          <View style={styles.disputeSheet}>
+            <View style={styles.disputeSheetHeader}>
+              <Text style={styles.disputeSheetTitle}>Signaler un problème</Text>
+              <TouchableOpacity onPress={() => setShowDispute(false)}>
+                <Ionicons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.disputeFieldLabel}>Motif</Text>
+            <View style={styles.disputeReasons}>
+              {DISPUTE_REASONS.map((r) => (
+                <TouchableOpacity
+                  key={r.key}
+                  style={[styles.disputeChip, disputeReason === r.key && styles.disputeChipActive]}
+                  onPress={() => setDisputeReason(r.key)}
+                >
+                  <Text style={[styles.disputeChipText, disputeReason === r.key && styles.disputeChipTextActive]}>
+                    {r.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={styles.disputeFieldLabel}>Description</Text>
+            <TextInput
+              style={styles.disputeInput}
+              placeholder="Décrivez ce qui s'est passé…"
+              placeholderTextColor={COLORS.textLight}
+              value={disputeDesc}
+              onChangeText={setDisputeDesc}
+              multiline
+              maxLength={2000}
+            />
+
+            <TouchableOpacity
+              style={[styles.disputeSubmit, disputeSubmitting && { opacity: 0.6 }]}
+              onPress={submitDispute}
+              disabled={disputeSubmitting}
+            >
+              {disputeSubmitting ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text style={styles.disputeSubmitText}>Envoyer à la médiation</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
+  // ── Litige ──
+  disputeLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    marginTop: 4,
+  },
+  disputeLinkText: { color: COLORS.danger, fontWeight: '600', fontSize: 14 },
+  disputeOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+  disputeSheet: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    paddingBottom: 32,
+  },
+  disputeSheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  disputeSheetTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text },
+  disputeFieldLabel: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary, marginBottom: 8, marginTop: 4 },
+  disputeReasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  disputeChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.background,
+  },
+  disputeChipActive: { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '15' },
+  disputeChipText: { fontSize: 13, color: COLORS.textSecondary },
+  disputeChipTextActive: { color: COLORS.primary, fontWeight: '700' },
+  disputeInput: {
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    padding: 12,
+    minHeight: 90,
+    textAlignVertical: 'top',
+    fontSize: 14,
+    color: COLORS.text,
+    marginBottom: 16,
+  },
+  disputeSubmit: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    paddingVertical: 15,
+    alignItems: 'center',
+  },
+  disputeSubmitText: { color: COLORS.white, fontWeight: '800', fontSize: 15 },
+
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
