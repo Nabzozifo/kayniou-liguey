@@ -49,6 +49,7 @@ expiresAt  // = harvestDate + perishabilityHours
 buyerId, productKey, grade, quantityKg, 
 mode: 'auction' | 'private_auction' | 'direct',   // comme tes modes actuels
 maxPrice (optionnel), deliveryZone (GeoJSON), 
+collectionHubId, maxClusterRadiusKm,   // agrégation bornée à la proximité
 neededBy (date/heure), auctionEndsAt, 
 status: 'open'|'aggregating'|'assigned'|'in_delivery'|'completed'|'expired',
 allocatedLots: [ { lotId, quantityKg, price } ]  // agrégation d'offre
@@ -64,10 +65,20 @@ auctionScore, scoreBreakdown, isBestOffer, isNewcomer  // ton moteur existant
 **GroupOrder (achat groupé = agrégation de demande)**  ← NOUVEAU
 ```
 productKey, grade, zone, targetDate,
+distributionHubId,   // acheteurs rattachés au même hub de distribution (proches)
 minKg (seuil de déclenchement), currentKg,
 participants: [ { buyerId, quantityKg, status } ],
 status: 'pooling'|'triggered'|'assigned'|'delivered'|'cancelled'
 ```
+
+**CollectionHub (point de regroupement)**  ← NOUVEAU
+```
+name, type: 'collecte' (près des fermes) | 'distribution' (près des acheteurs),
+zone (GeoJSON Point), radiusKm,   // rayon de rattachement
+managerId (agent/coopérative)
+```
+> Un producteur/acheteur est rattaché au hub le plus proche dans son `radiusKm`.
+> L'agrégation ne combine QUE des acteurs d'un même hub (ou micro-rayon) → trajets courts.
 
 **PriceIndex (indice de prix du marché)**  ← NOUVEAU
 ```
@@ -97,8 +108,10 @@ route (OSRM), status, currentLocation, etaMinutes
 2. Les producteurs voient la demande (filtrée par zone + produit)
 3. Chacun fait une Offer sur SON lot (10 kg, 20 kg, 15 kg...)
 4. Le moteur de scoring classe les offres (prix + fiabilité + proximité + fraîcheur)
-5. AGRÉGATION : le système compose le panier (10+20+15+...+?) jusqu'à 100 kg
-   en prenant les meilleures offres → allocatedLots[]
+5. AGRÉGATION (bornée par la proximité) : le système compose le panier
+   (10+20+15+...+?) jusqu'à 100 kg en prenant les meilleures offres
+   MAIS uniquement parmi des producteurs d'un MÊME hub de collecte / micro-rayon
+   → collecte en une boucle courte, zéro perte. → allocatedLots[]
 6. L'acheteur valide le panier → Demand 'assigned', lots 'reserved'
 7. Paiement en escrow (Wave/OM) → déclenche la Delivery
 8. Collecte multi-fermes → livraison → validation qualité → libération des fonds
@@ -109,10 +122,11 @@ route (OSRM), status, currentLocation, etaMinutes
 
 ```
 1. Petits acheteurs rejoignent un GroupOrder (produit + zone + date)
-   ex: 3 kg + 2 kg + 5 kg + ... → currentKg monte vers minKg (ex 50 kg)
+   → RÈGLE : un GroupOrder est lié à UN hub de distribution (acheteurs proches entre eux)
+   ex: 3 kg + 2 kg + 5 kg + ... (tous dans le même quartier) → currentKg → minKg (ex 50 kg)
 2. Quand currentKg >= minKg → GroupOrder 'triggered'
 3. Le GroupOrder devient une Demand agrégée → même moteur d'enchère (Flux A)
-4. Livraison → dispatch multi-acheteurs (dropoffs[])
+4. Livraison → UN seul dispatch local vers le hub de distribution → acheteurs retirent / courte boucle
 ```
 
 ### Flux C — Indice de prix du marché
